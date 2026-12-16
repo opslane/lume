@@ -21,6 +21,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/url"
 	"os"
@@ -51,6 +52,7 @@ func main() {
 }
 
 func run() error {
+	exitOnEOF := flag.Bool("exit-on-stdin-eof", false, "shut down when the supervising process closes stdin")
 	cfgPath := flag.String("config", "", "the gateway's configuration (JSON)")
 	check := flag.String("check-rules", "", "check a rules file and exit")
 	relayPath := flag.String("tree-relay", "", "run as the tree relay of a Linux VM's namespace (JSON configuration)")
@@ -109,6 +111,12 @@ func run() error {
 	defer gw.Close()
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
+	if *exitOnEOF {
+		go func() {
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			cancel()
+		}()
+	}
 	kick := make(chan struct{}, 1)
 	hup := make(chan os.Signal, 1)
 	signal.Notify(hup, syscall.SIGHUP)
