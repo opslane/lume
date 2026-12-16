@@ -18,6 +18,7 @@ struct List: AsyncParsableCommand {
     
     @MainActor
     func run() async throws {
+        if format == .json { Console.shared.reserveStdout() }
         let manager = LumeController()
         let vms = try manager.list(storage: self.storage)
         if vms.isEmpty && self.format == .text {

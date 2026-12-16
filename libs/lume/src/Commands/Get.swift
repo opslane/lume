@@ -20,6 +20,7 @@ struct Get: AsyncParsableCommand {
 
     @MainActor
     func run() async throws {
+        if format == .json { Console.shared.reserveStdout() }
         let vmController = LumeController()
         let vmDetails = try vmController.getDetails(name: name, storage: storage)
         try VMDetailsPrinter.printStatus([vmDetails], format: self.format)
